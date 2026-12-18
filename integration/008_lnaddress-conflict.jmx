@@ -28,6 +28,11 @@
             <stringProp name="Argument.value">${__property(port,,5000)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
+          <elementProp name="manifestBase" elementType="Argument">
+            <stringProp name="Argument.name">manifestBase</stringProp>
+            <stringProp name="Argument.value">https://raw.githubusercontent.com${__groovy((System.getProperty('extensionsManifestPath') ?: '/lnbits/lnbits-extensions/main/extensions.json') - '/extensions.json')}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
           <elementProp name="thinkTime" elementType="Argument">
             <stringProp name="Argument.name">thinkTime</stringProp>
             <stringProp name="Argument.value">3000</stringProp>
@@ -183,7 +188,7 @@
             <collectionProp name="Arguments.arguments">
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
-                <stringProp name="Argument.value">{&quot;lnbits_extensions_manifests&quot;:[&quot;https://raw.githubusercontent.com/lnbits/lnbits-extensions/main/extensions.json&quot;,&quot;https://raw.githubusercontent.com/lnbits/lnaddress/refs/heads/main/manifest.json&quot;]}</stringProp>
+                <stringProp name="Argument.value">{&quot;lnbits_extensions_manifests&quot;:[&quot;${manifestBase}/extensions.json&quot;,&quot;${manifestBase}/integration/lnaddress.json&quot;]}</stringProp>
                 <stringProp name="Argument.metadata">=</stringProp>
               </elementProp>
             </collectionProp>
@@ -422,6 +427,14 @@
               <intProp name="Assertion.test_type">8</intProp>
             </ResponseAssertion>
             <hashTree/>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Expect a redirect conflict only on servers without handler selection" enabled="true">
+              <stringProp name="scriptLanguage">javascript</stringProp>
+              <stringProp name="script">var selectable = "can_select_ln_address" in JSON.parse(prev.getResponseDataAsString())[0]
+vars.put("handlerStatus", selectable ? "200" : "500")
+vars.put("lnurlpField", selectable ? "code" : "detail")
+vars.put("lnurlpResult", selectable ? "lnurlp" : "Extension `lnurlp` installed, but activation failed.")</stringProp>
+            </JSR223PostProcessor>
+            <hashTree/>
             <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract latest release x" enabled="true">
               <stringProp name="scriptLanguage">javascript</stringProp>
               <stringProp name="parameters"></stringProp>
@@ -519,7 +532,7 @@
             <hashTree/>
           </hashTree>
         </hashTree>
-        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="[lnaddress] Install extension and fail" enabled="true">
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="[lnaddress] Install alongside lnurlp" enabled="true">
           <boolProp name="TransactionController.includeTimers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
           <stringProp name="TestPlan.comments">by admin</stringProp>
@@ -688,9 +701,9 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Check Status Code 500" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Check Status Code ${handlerStatus}" enabled="true">
               <collectionProp name="Asserion.test_strings">
-                <stringProp name="52469">500</stringProp>
+                <stringProp name="52469">${handlerStatus}</stringProp>
               </collectionProp>
               <stringProp name="Assertion.custom_message"></stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
@@ -956,7 +969,7 @@
             <hashTree/>
           </hashTree>
         </hashTree>
-        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="[lnurlp] Install extension and fail" enabled="true">
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="[lnurlp] Install alongside lnaddress" enabled="true">
           <boolProp name="TransactionController.includeTimers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
           <stringProp name="TestPlan.comments">by admin</stringProp>
@@ -1125,9 +1138,9 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Check Status Code 500" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Check Status Code ${handlerStatus}" enabled="true">
               <collectionProp name="Asserion.test_strings">
-                <stringProp name="52469">500</stringProp>
+                <stringProp name="52469">${handlerStatus}</stringProp>
               </collectionProp>
               <stringProp name="Assertion.custom_message"></stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
@@ -1135,18 +1148,18 @@
               <intProp name="Assertion.test_type">8</intProp>
             </ResponseAssertion>
             <hashTree/>
-            <JSONPathAssertion guiclass="JSONPathAssertionGui" testclass="JSONPathAssertion" testname="Check error message" enabled="true">
-              <stringProp name="JSON_PATH">detail</stringProp>
-              <stringProp name="EXPECTED_VALUE">Cannot redirect for extension &apos;lnurlp&apos;. Already mapped by {&apos;lnaddress&apos;}.</stringProp>
-              <boolProp name="JSONVALIDATION">false</boolProp>
+            <JSONPathAssertion guiclass="JSONPathAssertionGui" testclass="JSONPathAssertion" testname="Check lnurlp installation result" enabled="true">
+              <stringProp name="JSON_PATH">${lnurlpField}</stringProp>
+              <stringProp name="EXPECTED_VALUE">${lnurlpResult}</stringProp>
+              <boolProp name="JSONVALIDATION">true</boolProp>
               <boolProp name="EXPECT_NULL">false</boolProp>
               <boolProp name="INVERT">false</boolProp>
-              <boolProp name="ISREGEX">true</boolProp>
+              <boolProp name="ISREGEX">false</boolProp>
             </JSONPathAssertion>
             <hashTree/>
           </hashTree>
         </hashTree>
-        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="[lnurlp] Activate extension and fail" enabled="true">
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="[lnurlp] Activate alongside lnaddress" enabled="true">
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
             <collectionProp name="Arguments.arguments"/>
           </elementProp>
@@ -1210,9 +1223,9 @@
             </collectionProp>
           </HeaderManager>
           <hashTree/>
-          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Check Status Code 500" enabled="true">
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Check Status Code ${handlerStatus}" enabled="true">
             <collectionProp name="Asserion.test_strings">
-              <stringProp name="52469">500</stringProp>
+              <stringProp name="52469">${handlerStatus}</stringProp>
             </collectionProp>
             <stringProp name="Assertion.custom_message"></stringProp>
             <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
